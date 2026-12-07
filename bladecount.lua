@@ -16,7 +16,7 @@
 
 addon.name    = 'bladecount';
 addon.author  = 'CrimsonOrion';
-addon.version = '1.11';
+addon.version = '1.12';
 addon.desc    = 'Tracks Chaosbringer kills and the trial points on weapons of trials.';
 addon.link    = 'https://github.com/CrimsonOrion/ffxi-bladecount';
 
@@ -436,6 +436,7 @@ end);
 -- Chaosbringer: only a regular melee swing from the sword counts (not weapon skills, spells, or
 -- other people's hits), so remember the category of our last action on each target.
 local last_action = {};   -- target server id -> action category (1 = melee)
+local last_ws_key, last_ws_time = nil, 0;   -- the last weapon skill packet counted
 
 -- The weapon of trials you have equipped, if any.
 local function equipped_trial()
@@ -500,7 +501,13 @@ ashita.events.register('packet_in', 'bladecount_packet_in', function (e)
         if (count < 1) then return; end
         local target = ashita.bits.unpack_be(raw, 0, 150, 32);
         last_action[target] = category;
+        -- The server repeats recent packets in later chunks, and each copy arrives here. A copy has
+        -- the same sequence number and bytes as the first, so count a weapon skill only once.
         if (category == 3) then
+            local key = e.data:sub(1, math.min(e.size, 64));
+            local now = os.clock();
+            if (key == last_ws_key and (now - last_ws_time) < 15) then return; end
+            last_ws_key, last_ws_time = key, now;
             local ok, why = pcall(count_weapon_skill, raw);
             if (not ok) then err('Weapon skill count failed: ' .. tostring(why)); end
         end
