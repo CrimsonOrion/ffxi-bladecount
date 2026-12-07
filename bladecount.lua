@@ -16,7 +16,7 @@
 
 addon.name    = 'bladecount';
 addon.author  = 'CrimsonOrion';
-addon.version = '1.13';
+addon.version = '1.14';
 addon.desc    = 'Tracks Chaosbringer kills and the trial points on weapons of trials.';
 addon.link    = 'https://github.com/CrimsonOrion/ffxi-bladecount';
 
@@ -463,11 +463,9 @@ local function count_weapon_skill(raw)
     if (u(pos + 85, 1) == 1) then
         level = SKILLCHAIN_LEVEL[u(pos + 85 + 28, 10)] or 0;
     end
-    -- The weapon stops gaining points once its latent breaks, so the count stops at the goal.
+    -- The game keeps adding points after the latent breaks at the goal, so this does too.
     local c = count_of(w);
-    local room = w.stages[1].goal - math.max(c.read, 0) - c.live;
-    if (room <= 0) then return; end
-    c.live = c.live + math.min(TRIAL_POINTS[level], room);
+    c.live = c.live + TRIAL_POINTS[level];
     settings.save();
 end
 
@@ -657,6 +655,7 @@ local function draw_body(w)
 
     imgui.Spacing();
     if (imgui.CollapsingHeader('Settings')) then
+        imgui.TextColored(textMuted, 'bladecount v' .. addon.version);
         imgui.TextColored(textMuted, 'Background');
         imgui.SetNextItemWidth(-1);
         local v = { cfg.opacity };
@@ -687,7 +686,7 @@ ashita.events.register('d3d_present', 'bladecount_present', function ()
 
     imgui.SetNextWindowSize({ 240, 0 }, ImGuiCond_Always);
     local open = { true };
-    if (imgui.Begin(w.name .. ' - v' .. addon.version .. '###bladecount', open,
+    if (imgui.Begin(w.name .. '###bladecount', open,
             bit.bor(ImGuiWindowFlags_NoResize, ImGuiWindowFlags_AlwaysAutoResize, ImGuiWindowFlags_NoCollapse))) then
         -- Keep the style stack balanced even if drawing fails.
         local ok, e = pcall(draw_body, w);
