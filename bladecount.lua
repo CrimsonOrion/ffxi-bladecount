@@ -16,7 +16,7 @@
 
 addon.name    = 'bladecount';
 addon.author  = 'CrimsonOrion';
-addon.version = '1.12';
+addon.version = '1.13';
 addon.desc    = 'Tracks Chaosbringer kills and the trial points on weapons of trials.';
 addon.link    = 'https://github.com/CrimsonOrion/ffxi-bladecount';
 
@@ -463,8 +463,11 @@ local function count_weapon_skill(raw)
     if (u(pos + 85, 1) == 1) then
         level = SKILLCHAIN_LEVEL[u(pos + 85 + 28, 10)] or 0;
     end
+    -- The weapon stops gaining points once its latent breaks, so the count stops at the goal.
     local c = count_of(w);
-    c.live = c.live + TRIAL_POINTS[level];
+    local room = w.stages[1].goal - math.max(c.read, 0) - c.live;
+    if (room <= 0) then return; end
+    c.live = c.live + math.min(TRIAL_POINTS[level], room);
     settings.save();
 end
 
